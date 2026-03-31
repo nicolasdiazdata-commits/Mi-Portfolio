@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nicolás Díaz — Data & Automation</title>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050709;--bg1:#080C10;--bg2:#0D1117;--bg3:#111820;--surface:#141D27;
+  --border:rgba(0,255,170,0.08);--border2:rgba(0,255,170,0.18);
+  --text:#CDD9E5;--muted:#8B949E;--dim:#3D444D;
+  --green:#00FFAA;--green2:#00CC88;--green3:rgba(0,255,170,0.1);
+  --blue:#58A6FF;--purple:#BC8CFF;--orange:#FFA657;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:15px;line-height:1.7;overflow-x:hidden;cursor:none}
+#bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;opacity:.3;pointer-events:none}
+.cursor{width:6px;height:6px;background:var(--green);border-radius:50%;position:fixed;pointer-events:none;z-index:9999;box-shadow:0 0 8px var(--green)}
+.cursor-ring{width:28px;height:28px;border:1px solid rgba(0,255,170,0.4);border-radius:50%;position:fixed;pointer-events:none;z-index:9998;transition:all .25s ease}
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:16px 48px;background:rgba(5,7,9,0.88);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+.nav-logo{font-family:'Fira Code',monospace;font-size:15px;color:var(--green)}
+.nav-logo span{color:var(--dim)}
+.nav-links{display:flex;gap:28px}
+.nav-links a{font-family:'Fira Code',monospace;font-size:11px;letter-spacing:.06em;color:var(--muted);text-decoration:none;transition:color .2s}
+.nav-links a::before{content:'./';color:var(--dim)}
+.nav-links a:hover{color:var(--green)}
+.nav-cta{font-family:'Fira Code',monospace;font-size:11px;background:transparent;color:var(--green);padding:7px 18px;border:1px solid var(--green2);border-radius:4px;text-decoration:none;transition:all .2s}
+.nav-cta:hover{background:var(--green3);box-shadow:0 0 16px rgba(0,255,170,0.15)}
+.hero{min-height:100vh;padding:130px 48px 80px;display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;position:relative;z-index:1}
+.hero-label{font-family:'Fira Code',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin-bottom:18px;display:flex;align-items:center;gap:6px}
+.hero-label::before{content:'> ';color:var(--dim)}
+.hero h1{font-size:52px;font-weight:700;line-height:1.05;color:#E6EDF3;margin-bottom:20px}
+.hero h1 em{font-style:normal;color:var(--green);text-shadow:0 0 24px rgba(0,255,170,0.3);animation:glow 3s ease-in-out infinite}
+.hero h1 .dim{color:var(--muted)}
+.hero-desc{font-size:15px;color:var(--muted);line-height:1.75;max-width:460px;margin-bottom:32px}
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap}
+.btn-primary{background:var(--green);color:#050709;padding:10px 26px;border-radius:4px;text-decoration:none;font-size:13px;font-family:'Fira Code',monospace;font-weight:600;letter-spacing:.04em;transition:all .2s;display:inline-block}
+.btn-primary:hover{box-shadow:0 0 24px rgba(0,255,170,0.4);transform:translateY(-1px)}
+.btn-secondary{border:1px solid var(--border2);color:var(--text);padding:10px 26px;border-radius:4px;text-decoration:none;font-size:13px;font-family:'Fira Code',monospace;letter-spacing:.04em;transition:all .2s;display:inline-block}
+.btn-secondary:hover{border-color:var(--green);color:var(--green);background:var(--green3)}
+.hero-right{position:relative;z-index:1}
+.terminal{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;overflow:hidden;font-family:'Fira Code',monospace}
+.terminal-bar{background:#1C2128;padding:10px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border)}
+.dot{width:10px;height:10px;border-radius:50%}
+.dot-r{background:#FF6058}.dot-y{background:#FFBD2E}.dot-g{background:#28CA41}
+.terminal-title{font-size:11px;color:var(--dim);margin-left:8px;letter-spacing:.04em}
+.terminal-body{padding:20px 24px}
+.t-line{font-size:13px;line-height:2;display:flex;gap:8px;align-items:baseline}
+.t-prompt{color:var(--green);flex-shrink:0}
+.t-out{color:var(--muted);padding-left:16px;display:block;font-size:12px}
+.t-key{color:var(--blue)}.t-str{color:var(--orange)}.t-val{color:var(--green)}.t-num{color:var(--purple)}.t-cmd{color:#E6EDF3}
+.cursor-blink{display:inline-block;width:8px;height:14px;background:var(--green);animation:blink 1s step-end infinite;vertical-align:middle;margin-left:2px}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes glow{0%,100%{text-shadow:0 0 20px rgba(0,255,170,0.2)}50%{text-shadow:0 0 40px rgba(0,255,170,0.5)}}
+section{padding:80px 48px;position:relative;z-index:1}
+.sec-header{display:flex;align-items:center;gap:16px;margin-bottom:48px}
+.sec-num{font-family:'Fira Code',monospace;font-size:12px;color:var(--green);letter-spacing:.1em}
+.sec-title{font-size:30px;font-weight:700;color:#E6EDF3}
+.sec-line{flex:1;height:1px;background:var(--border);margin-left:16px}
+.services{background:var(--bg1)}
+.services-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border)}
+.service-item{background:var(--bg1);padding:32px 28px;transition:background .2s;position:relative;overflow:hidden}
+.service-item::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--green),transparent);opacity:0;transition:opacity .3s}
+.service-item:hover{background:var(--bg3)}
+.service-item:hover::before{opacity:1}
+.svc-icon{width:36px;height:36px;margin-bottom:18px}
+.svc-icon path,.svc-icon rect,.svc-icon circle,.svc-icon polyline,.svc-icon line,.svc-icon ellipse{fill:none;stroke:var(--green);stroke-width:1.5;stroke-linecap:round}
+.svc-name{font-size:16px;font-weight:600;color:#E6EDF3;margin-bottom:10px}
+.svc-desc{font-size:13px;color:var(--muted);line-height:1.65;margin-bottom:14px}
+.svc-tags{display:flex;flex-wrap:wrap;gap:5px}
+.stag{font-family:'Fira Code',monospace;font-size:10px;padding:2px 8px;background:var(--green3);border:1px solid rgba(0,255,170,0.15);border-radius:3px;color:var(--green2)}
+.commitment{background:var(--bg2)}
+.commit-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.commit-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:26px;transition:border-color .2s}
+.commit-card:hover{border-color:var(--border2)}
+.commit-tag{font-family:'Fira Code',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--green);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.commit-tag::before{content:'//';color:var(--dim)}
+.commit-title{font-size:15px;font-weight:600;color:#E6EDF3;margin-bottom:8px}
+.commit-desc{font-size:13px;color:var(--muted);line-height:1.65;margin-bottom:12px}
+.commit-list{list-style:none}
+.commit-list li{font-size:12px;color:var(--muted);padding:4px 0;border-bottom:1px solid var(--border);display:flex;gap:8px}
+.commit-list li::before{content:'→';color:var(--green);flex-shrink:0}
+.commit-list li:last-child{border-bottom:none}
+.education{background:var(--bg1)}
+.edu-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.edu-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:22px 24px;display:flex;gap:16px;align-items:flex-start;transition:border-color .2s,transform .2s}
+.edu-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.edu-num{font-family:'Fira Code',monospace;font-size:22px;color:var(--dim);flex-shrink:0;line-height:1;margin-top:2px}
+.edu-title{font-size:13px;font-weight:600;color:#E6EDF3;margin-bottom:3px}
+.edu-inst{font-family:'Fira Code',monospace;font-size:11px;color:var(--dim);margin-bottom:5px}
+.edu-desc{font-size:12px;color:var(--muted);line-height:1.55}
+.edu-badge{display:inline-block;font-family:'Fira Code',monospace;font-size:10px;padding:2px 8px;border-radius:3px;margin-top:7px}
+.badge-done{background:rgba(0,255,170,0.1);color:var(--green);border:1px solid rgba(0,255,170,0.2)}
+.badge-progress{background:rgba(255,166,87,0.1);color:var(--orange);border:1px solid rgba(255,166,87,0.2)}
+.security{background:var(--bg2)}
+.sec-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.sec-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:22px 18px;text-align:center;transition:all .2s}
+.sec-card:hover{border-color:var(--border2);background:var(--bg3)}
+.sec-icon{width:32px;height:32px;margin:0 auto 12px}
+.sec-icon path,.sec-icon rect,.sec-icon circle,.sec-icon polyline,.sec-icon line{fill:none;stroke:var(--green);stroke-width:1.5;stroke-linecap:round}
+.sec-name{font-size:13px;font-weight:600;color:#E6EDF3;margin-bottom:5px}
+.sec-desc{font-size:11px;color:var(--muted);line-height:1.55}
+.sectors{background:var(--bg1)}
+.sectors-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sector-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:18px 16px;transition:all .2s;cursor:default}
+.sector-card:hover{border-color:var(--green2);background:var(--bg3);transform:translateY(-2px)}
+.sector-name{font-size:13px;font-weight:600;color:#E6EDF3;margin-bottom:4px}
+.sector-desc{font-size:11px;color:var(--muted);line-height:1.5}
+.cta-section{background:var(--bg2);padding:80px 48px;text-align:center;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.cta-section h2{font-size:38px;font-weight:700;color:#E6EDF3;margin-bottom:10px}
+.cta-section h2 em{font-style:normal;color:var(--green);text-shadow:0 0 20px rgba(0,255,170,0.3)}
+.cta-section p{font-size:15px;color:var(--muted);max-width:480px;margin:0 auto 32px}
+.cta-contact{display:flex;justify-content:center;gap:16px;flex-wrap:wrap}
+.cta-wa{background:var(--green);color:#050709;padding:12px 32px;border-radius:4px;text-decoration:none;font-size:13px;font-family:'Fira Code',monospace;font-weight:600;transition:all .2s}
+.cta-wa:hover{box-shadow:0 0 24px rgba(0,255,170,0.4);transform:translateY(-1px)}
+.cta-li{border:1px solid var(--border2);color:var(--text);padding:12px 32px;border-radius:4px;text-decoration:none;font-size:13px;font-family:'Fira Code',monospace;transition:all .2s}
+.cta-li:hover{border-color:var(--blue);color:var(--blue)}
+footer{background:var(--bg);color:var(--dim);padding:28px 48px;display:flex;justify-content:space-between;align-items:center;font-family:'Fira Code',monospace;font-size:11px;border-top:1px solid var(--border);position:relative;z-index:1}
+footer span{color:var(--green)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.hero-label,.hero h1,.hero-desc,.hero-btns{animation:fadeUp .6s ease forwards}
+.hero h1{animation-delay:.1s;opacity:0}
+.hero-desc{animation-delay:.2s;opacity:0}
+.hero-btns{animation-delay:.3s;opacity:0}
+.hero-right{animation:fadeUp .7s .15s ease forwards;opacity:0}
+@media(max-width:768px){
+  .nav{padding:14px 20px}.nav-links{display:none}
+  .hero{grid-template-columns:1fr;padding:110px 20px 60px;gap:36px}
+  .hero h1{font-size:34px}
+  .services-grid{grid-template-columns:1fr}
+  .commit-grid,.edu-grid{grid-template-columns:1fr}
+  .sec-grid{grid-template-columns:1fr 1fr}
+  .sectors-grid{grid-template-columns:1fr 1fr}
+  section{padding:60px 20px}
+  .cta-section{padding:60px 20px}
+  footer{padding:20px;flex-direction:column;gap:6px;text-align:center}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<nav class="nav">
+  <div class="nav-logo">nicolasdiaz<span>.dev</span></div>
+  <div class="nav-links">
+    <a href="#servicios">servicios</a>
+    <a href="#compromiso">compromiso</a>
+    <a href="#formacion">formacion</a>
+    <a href="#sectores">sectores</a>
+  </div>
+  <a href="#contacto" class="nav-cta">contacto()</a>
+</nav>
+
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-label">Analista de datos · Automatizaciones · IA · Rafaela, Santa Fe</div>
+    <h1>Datos que <em>trabajan</em><br>para tu <span class="dim">negocio</span></h1>
+    <p class="hero-desc">Transformo la información de tu empresa en decisiones claras — con dashboards en Power BI, automatizaciones con IA y sistemas que funcionan solos, sin que tengas que hacer nada.</p>
+    <div class="hero-btns">
+      <a href="#contacto" class="btn-primary">Hablemos →</a>
+      <a href="#servicios" class="btn-secondary">Ver servicios</a>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+        <span class="terminal-title">nicolas@data-analyst ~ $</span>
+      </div>
+      <div class="terminal-body">
+        <div class="t-line"><span class="t-prompt">$</span><span class="t-cmd">cat perfil.json</span></div>
+        <div class="t-line"><span class="t-out">{</span></div>
+        <div class="t-line"><span class="t-out">&nbsp;&nbsp;<span class="t-key">"nombre"</span>: <span class="t-str">"Nicolás Díaz"</span>,</span></div>
+        <div class="t-line"><span class="t-out">&nbsp;&nbsp;<span class="t-key">"rol"</span>: <span class="t-str">"Data Analyst &amp; Automation"</span>,</span></div>
+        <div class="t-line"><span class="t-out">&nbsp;&nbsp;<span class="t-key">"kpis_activos"</span>: <span class="t-num">24/7</span>,</span></div>
+        <div class="t-line"><span class="t-out">&nbsp;&nbsp;<span class="t-key">"datos_perdidos"</span>: <span class="t-num">0</span>,</span></div>
+        <div class="t-line"><span class="t-out">&nbsp;&nbsp;<span class="t-key">"stack"</span>: [<span class="t-str">"Power BI"</span>, <span class="t-str">"Tableau"</span>,</span></div>
+        <div class="t-line"><span class="t-out">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="t-str">"n8n"</span>, <span class="t-str">"SQL"</span>, <span class="t-str">"Claude AI"</span>],</span></div>
+        <div class="t-line"><span class="t-out">&nbsp;&nbsp;<span class="t-key">"disponible"</span>: <span class="t-val">true</span></span></div>
+        <div class="t-line"><span class="t-out">}</span></div>
+        <div class="t-line" style="margin-top:8px"><span class="t-prompt">$</span><span class="cursor-blink"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="services" id="servicios">
+  <div class="sec-header"><span class="sec-num">// 01</span><h2 class="sec-title">Qué puedo hacer por vos</h2><div class="sec-line"></div></div>
+  <div class="services-grid">
+    <div class="service-item">
+      <svg class="svc-icon" viewBox="0 0 40 40"><rect x="4" y="24" width="6" height="12"/><rect x="14" y="16" width="6" height="20"/><rect x="24" y="8" width="6" height="28"/><rect x="34" y="4" width="2" height="32"/><polyline points="4,24 14,16 24,8" stroke-dasharray="2 2"/></svg>
+      <div class="svc-name">Dashboards y KPIs</div>
+      <div class="svc-desc">Tableros interactivos en Power BI o Tableau con los indicadores clave de tu negocio — ventas, stock, producción, finanzas. Actualizados en tiempo real, accesibles desde cualquier dispositivo.</div>
+      <div class="svc-tags"><span class="stag">Power BI</span><span class="stag">Tableau</span><span class="stag">Excel avanzado</span><span class="stag">DAX</span></div>
+    </div>
+    <div class="service-item">
+      <svg class="svc-icon" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><polyline points="12,20 18,26 28,14"/><line x1="20" y1="6" x2="20" y2="2"/><line x1="34" y1="20" x2="38" y2="20"/><line x1="20" y1="34" x2="20" y2="38"/><line x1="6" y1="20" x2="2" y2="20"/></svg>
+      <div class="svc-name">Automatizaciones</div>
+      <div class="svc-desc">Procesos que hoy hacés a mano — recordatorios, reportes, notificaciones, actualizaciones de datos — se ejecutan solos. Integro tus apps y sistemas para que trabajen juntos sin fricción.</div>
+      <div class="svc-tags"><span class="stag">n8n</span><span class="stag">Make</span><span class="stag">Google Workspace</span><span class="stag">WhatsApp API</span></div>
+    </div>
+    <div class="service-item">
+      <svg class="svc-icon" viewBox="0 0 40 40"><rect x="6" y="6" width="28" height="28" rx="2"/><line x1="6" y1="14" x2="34" y2="14"/><rect x="10" y="18" width="8" height="5" rx="1"/><rect x="22" y="18" width="8" height="5" rx="1"/><rect x="10" y="26" width="20" height="3" rx="1"/></svg>
+      <div class="svc-name">Gestión de turnos</div>
+      <div class="svc-desc">Sistema completo de agenda digital para profesionales y negocios de servicios. Panel de administración, base de clientes, recordatorios automáticos por WhatsApp y Google Calendar.</div>
+      <div class="svc-tags"><span class="stag">Panel admin</span><span class="stag">WhatsApp auto</span><span class="stag">Google Calendar</span><span class="stag">Base de datos</span></div>
+    </div>
+    <div class="service-item">
+      <svg class="svc-icon" viewBox="0 0 40 40"><ellipse cx="20" cy="12" rx="14" ry="6"/><path d="M6 12 Q6 20 20 24 Q34 20 34 12"/><path d="M6 20 Q6 28 20 32 Q34 28 34 20"/></svg>
+      <div class="svc-name">Análisis de datos</div>
+      <div class="svc-desc">Interpretación y visualización de tus datos para tomar mejores decisiones. Identifico patrones, tendencias y oportunidades que no se ven a simple vista en una planilla.</div>
+      <div class="svc-tags"><span class="stag">Data Analytics</span><span class="stag">SQL</span><span class="stag">Cloud data</span><span class="stag">Reportes auto</span></div>
+    </div>
+    <div class="service-item">
+      <svg class="svc-icon" viewBox="0 0 40 40"><rect x="8" y="8" width="10" height="10" rx="2"/><rect x="22" y="8" width="10" height="10" rx="2"/><rect x="8" y="22" width="10" height="10" rx="2"/><rect x="22" y="22" width="10" height="10" rx="2"/><line x1="13" y1="18" x2="13" y2="22"/><line x1="27" y1="18" x2="27" y2="22"/><line x1="18" y1="13" x2="22" y2="13"/><line x1="18" y1="27" x2="22" y2="27"/></svg>
+      <div class="svc-name">Integraciones con IA</div>
+      <div class="svc-desc">Sumo inteligencia artificial a tus procesos — respuestas automáticas inteligentes, clasificación de datos, generación de reportes con lenguaje natural. IA aplicada, no IA de laboratorio.</div>
+      <div class="svc-tags"><span class="stag">Claude AI</span><span class="stag">IA aplicada</span><span class="stag">Agentes IA</span><span class="stag">Automatización IA</span></div>
+    </div>
+    <div class="service-item">
+      <svg class="svc-icon" viewBox="0 0 40 40"><polyline points="4,36 4,20 14,10 24,18 36,6"/><circle cx="14" cy="10" r="3"/><circle cx="24" cy="18" r="3"/><circle cx="36" cy="6" r="3"/><line x1="4" y1="36" x2="36" y2="36"/></svg>
+      <div class="svc-name">Reportes ejecutivos</div>
+      <div class="svc-desc">Informes periódicos automáticos para gerencias y directorios — listos en tu casilla de email cada lunes, sin que nadie tenga que armarlos. Datos claros para decisiones rápidas.</div>
+      <div class="svc-tags"><span class="stag">Power BI</span><span class="stag">Automatizado</span><span class="stag">PDF / Email</span><span class="stag">Ejecutivo</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="commitment" id="compromiso">
+  <div class="sec-header"><span class="sec-num">// 02</span><h2 class="sec-title">Compromiso y seguridad</h2><div class="sec-line"></div></div>
+  <div class="commit-grid">
+    <div class="commit-card">
+      <div class="commit-tag">Alcance claro</div>
+      <div class="commit-title">Sabés exactamente qué vas a recibir</div>
+      <div class="commit-desc">Antes de arrancar cualquier proyecto, definimos juntos el alcance, los entregables y el precio. Sin sorpresas, sin costos ocultos.</div>
+      <ul class="commit-list"><li>Propuesta escrita antes de comenzar</li><li>Entregables definidos y documentados</li><li>Precio fijo acordado de antemano</li><li>Revisiones incluidas en cada proyecto</li></ul>
+    </div>
+    <div class="commit-card">
+      <div class="commit-tag">Tus datos, seguros</div>
+      <div class="commit-title">Privacidad y protección de información</div>
+      <div class="commit-desc">La información de tu negocio y tus clientes es confidencial. Trabajo con estándares de seguridad profesionales en cada proyecto.</div>
+      <ul class="commit-list"><li>Acceso restringido solo a lo necesario</li><li>Datos cifrados en tránsito y en reposo</li><li>Sin compartir información con terceros</li><li>Acuerdo de confidencialidad disponible</li></ul>
+    </div>
+    <div class="commit-card">
+      <div class="commit-tag">Disponibilidad</div>
+      <div class="commit-title">Compromiso real después de la entrega</div>
+      <div class="commit-desc">Cada proyecto que entrego tiene seguimiento mensual, soporte ante inconvenientes y actualizaciones continuas. Mi objetivo es ser un socio a largo plazo, no un proveedor puntual.</div>
+      <ul class="commit-list"><li>Respuesta en menos de 24 horas</li><li>Monitoreo automático de fallos</li><li>Alertas antes de que te enteres</li><li>Actualizaciones y mejoras continuas</li></ul>
+    </div>
+    <div class="commit-card">
+      <div class="commit-tag">Transparencia</div>
+      <div class="commit-title">Te explico todo lo que hago y por qué</div>
+      <div class="commit-desc">Combinás tecnología y gestión — podés entender qué hace cada sistema. Te entrego documentación clara de todo lo implementado.</div>
+      <ul class="commit-list"><li>Documentación incluida en cada proyecto</li><li>Capacitación para usar el sistema</li><li>Sin tecnicismos innecesarios</li><li>Vos sos dueño de todo lo que construimos</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="education" id="formacion">
+  <div class="sec-header"><span class="sec-num">// 03</span><h2 class="sec-title">Formación y certificaciones</h2><div class="sec-line"></div></div>
+  <div class="edu-grid">
+    <div class="edu-card"><div class="edu-num">01</div><div><div class="edu-title">Administración de Empresas</div><div class="edu-inst">Universidad · Rafaela</div><div class="edu-desc">Base sólida en gestión, finanzas, procesos y estrategia empresarial. Permite entender el negocio del cliente antes de proponer soluciones tecnológicas.</div><span class="edu-badge badge-progress">Finaliza julio 2026</span></div></div>
+    <div class="edu-card"><div class="edu-num">02</div><div><div class="edu-title">Data Analytics</div><div class="edu-inst">Certificación profesional</div><div class="edu-desc">Análisis, visualización e interpretación de datos. Limpieza de datasets, métricas de negocio, reportes automatizados y toma de decisiones basada en evidencia.</div><span class="edu-badge badge-done">Certificado</span></div></div>
+    <div class="edu-card"><div class="edu-num">03</div><div><div class="edu-title">IA Automations — Desarrollo con IA</div><div class="edu-inst">Certificación profesional</div><div class="edu-desc">Diseño e implementación de flujos automatizados con inteligencia artificial. Integración de modelos de lenguaje en procesos de negocio reales.</div><span class="edu-badge badge-done">Certificado</span></div></div>
+    <div class="edu-card"><div class="edu-num">04</div><div><div class="edu-title">Power BI y Tableau</div><div class="edu-inst">Certificaciones profesionales</div><div class="edu-desc">Creación de dashboards interactivos, modelado de datos, DAX, visualizaciones avanzadas y publicación en la nube. Portfolio disponible para consulta.</div><span class="edu-badge badge-done">Certificado</span></div></div>
+    <div class="edu-card"><div class="edu-num">05</div><div><div class="edu-title">SQL y Cloud Data</div><div class="edu-inst">Certificación profesional</div><div class="edu-desc">Consultas a bases de datos relacionales, gestión de datos en entornos cloud, integración con herramientas de visualización y automatización.</div><span class="edu-badge badge-done">Certificado</span></div></div>
+    <div class="edu-card"><div class="edu-num">06</div><div><div class="edu-title">Experiencia profesional en industria</div><div class="edu-inst">Austin Powder · Rafaela</div><div class="edu-desc">Analista de ingeniería en empresa multinacional. Gestión de datos operativos, reportes de producción y optimización de procesos industriales en entorno real.</div><span class="edu-badge badge-done">Experiencia activa</span></div></div>
+  </div>
+</section>
+
+<section class="security">
+  <div class="sec-header"><span class="sec-num">// 04</span><h2 class="sec-title">Seguridad técnica</h2><div class="sec-line"></div></div>
+  <div class="sec-grid">
+    <div class="sec-card"><svg class="sec-icon" viewBox="0 0 36 36"><path d="M18 4L6 9v9c0 7 5.4 13.5 12 15 6.6-1.5 12-8 12-15V9L18 4z"/><polyline points="12,18 16,22 24,14"/></svg><div class="sec-name">Datos cifrados</div><div class="sec-desc">Toda información en tránsito y en reposo con cifrado estándar de la industria.</div></div>
+    <div class="sec-card"><svg class="sec-icon" viewBox="0 0 36 36"><rect x="8" y="16" width="20" height="14" rx="2"/><path d="M12 16v-4a6 6 0 0 1 12 0v4"/></svg><div class="sec-name">Acceso controlado</div><div class="sec-desc">2FA activado en todas las plataformas. Credenciales gestionadas de forma segura.</div></div>
+    <div class="sec-card"><svg class="sec-icon" viewBox="0 0 36 36"><polyline points="1,4 1,14 11,14"/><path d="M3.5 22a14 14 0 1 0 1-8.5L1 14"/></svg><div class="sec-name">Respaldo automático</div><div class="sec-desc">Todos los datos se respaldan automáticamente. Recuperación ante fallos sin pérdida de información.</div></div>
+    <div class="sec-card"><svg class="sec-icon" viewBox="0 0 36 36"><circle cx="18" cy="18" r="14"/><line x1="18" y1="10" x2="18" y2="18"/><line x1="18" y1="18" x2="24" y2="22"/></svg><div class="sec-name">Monitoreo continuo</div><div class="sec-desc">Alerta automática ante cualquier fallo. El problema se detecta antes de que afecte tu operación.</div></div>
+  </div>
+</section>
+
+<section class="sectors" id="sectores">
+  <div class="sec-header"><span class="sec-num">// 05</span><h2 class="sec-title">Rubros donde trabajo</h2><div class="sec-line"></div></div>
+  <div class="sectors-grid">
+    <div class="sector-card"><div class="sector-name">Salud y bienestar</div><div class="sector-desc">Médicos, nutricionistas, kinesiólogos, psicólogos</div></div>
+    <div class="sector-card"><div class="sector-name">Belleza y estética</div><div class="sector-desc">Peluquerías, manicura, spa, centros de estética</div></div>
+    <div class="sector-card"><div class="sector-name">Deporte y fitness</div><div class="sector-desc">Gimnasios, entrenadores, clubes deportivos</div></div>
+    <div class="sector-card"><div class="sector-name">Comercio y retail</div><div class="sector-desc">Ferreterías, ropa, distribuidoras, comercios locales</div></div>
+    <div class="sector-card"><div class="sector-name">Industria y producción</div><div class="sector-desc">Pymes industriales, manufactura, logística</div></div>
+    <div class="sector-card"><div class="sector-name">Profesionales independientes</div><div class="sector-desc">Contadores, abogados, arquitectos, consultores</div></div>
+    <div class="sector-card"><div class="sector-name">Gastronomía</div><div class="sector-desc">Restaurantes, cafeterías, servicios de catering</div></div>
+    <div class="sector-card"><div class="sector-name">Empresas medianas</div><div class="sector-desc">Reportes ejecutivos, KPIs, dashboards corporativos</div></div>
+  </div>
+</section>
+
+<section class="cta-section" id="contacto">
+  <h2>¿Tu negocio listo para <em>crecer</em>?</h2>
+  <p>Hablemos 20 minutos. Sin compromiso, sin tecnicismos. Te cuento exactamente cómo puedo ayudarte.</p>
+  <div class="cta-contact">
+    <a href="https://wa.me/5493435323391" class="cta-wa">WhatsApp →</a>
+    <a href="https://www.linkedin.com/in/nicolas-diaz-4b2396105/" class="cta-li">LinkedIn</a>
+  </div>
+</section>
+
+<footer>
+  <div>© 2026 <span>Nicolás Díaz</span> · Rafaela, Santa Fe · Argentina</div>
+  <div>Data · Automatizaciones · <span>IA aplicada</span></div>
+</footer>
+
+<script>
+// MATRIX RAIN
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
+resize();
+window.addEventListener('resize',resize);
+const chars='01アイウエカキクケコ{}[]<>()=>_-+=*&%$#@!?/\\|;:ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+const fs=13;
+let cols=Math.floor(canvas.width/fs);
+let drops=Array(cols).fill(0).map(()=>Math.random()*-80);
+function rain(){
+  ctx.fillStyle='rgba(5,7,9,0.045)';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.font=fs+'px Fira Code,monospace';
+  cols=Math.floor(canvas.width/fs);
+  while(drops.length<cols)drops.push(0);
+  drops.forEach((y,i)=>{
+    const c=chars[Math.floor(Math.random()*chars.length)];
+    const a=Math.random()>.97?0.9:0.2;
+    ctx.fillStyle=`rgba(0,255,170,${a})`;
+    ctx.fillText(c,i*fs,y*fs);
+    if(y*fs>canvas.height&&Math.random()>.975)drops[i]=0;
+    drops[i]+=0.45;
+  });
+}
+setInterval(rain,55);
+
+// CURSOR
+const cur=document.getElementById('cursor');
+const ring=document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  cur.style.left=mx-3+'px';cur.style.top=my-3+'px';
+});
+(function ar(){rx+=(mx-rx-14)*.12;ry+=(my-ry-14)*.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(ar)})();
+document.querySelectorAll('a,button,.service-item,.sector-card').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cur.style.transform='scale(2.5)';ring.style.transform='scale(1.5)';ring.style.borderColor='rgba(0,255,170,0.8)'});
+  el.addEventListener('mouseleave',()=>{cur.style.transform='scale(1)';ring.style.transform='scale(1)';ring.style.borderColor='rgba(0,255,170,0.4)'});
+});
+
+// SCROLL REVEAL
+const obs=new IntersectionObserver(e=>{e.forEach(x=>{if(x.isIntersecting){x.target.style.opacity='1';x.target.style.transform='translateY(0)'}})},{threshold:.08});
+document.querySelectorAll('.service-item,.commit-card,.edu-card,.sec-card,.sector-card').forEach(el=>{
+  el.style.opacity='0';el.style.transform='translateY(14px)';el.style.transition='opacity .5s ease,transform .5s ease';obs.observe(el);
+});
+</script>
+</body>
+</html>

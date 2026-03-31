@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nicolás Díaz — Tarjeta Digital</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050709;
+            --bg2: #0D1117;
+            --surface: #141D27;
+            --text: #CDD9E5;
+            --muted: #8B949E;
+            --green: #00FFAA;
+            --green-dim: rgba(0, 255, 170, 0.1);
+            --border: rgba(0, 255, 170, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        /* Subtly reuse the matrix background concept */
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 0;
+            opacity: 0.15;
+        }
+
+        .card {
+            background: rgba(20, 29, 39, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 40px 24px;
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            animation: slideUp 0.8s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .profile-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--bg);
+            border: 2px solid var(--green);
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Fira Code', monospace;
+            font-size: 24px;
+            color: var(--green);
+            box-shadow: 0 0 20px rgba(0, 255, 170, 0.2);
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: -0.02em;
+        }
+
+        .tagline {
+            font-family: 'Fira Code', monospace;
+            font-size: 13px;
+            color: var(--green);
+            margin-bottom: 30px;
+            opacity: 0.9;
+        }
+
+        .qr-container {
+            background: white;
+            padding: 12px;
+            border-radius: 16px;
+            display: inline-block;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .qr-container img {
+            display: block;
+            width: 180px;
+            height: 180px;
+        }
+
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 14px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .btn-primary {
+            background: var(--green);
+            color: #050709;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+            filter: brightness(0.9);
+        }
+
+        .btn-secondary {
+            background: var(--green-dim);
+            color: var(--green);
+            border: 1px solid rgba(0, 255, 170, 0.2);
+        }
+
+        .footer-text {
+            margin-top: 30px;
+            font-size: 11px;
+            color: var(--muted);
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Custom Cursor for interactives */
+        .dot {
+            color: var(--green);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+
+    <div class="card">
+        <div class="profile-icon">ND</div>
+        <h1>Nicolás Díaz</h1>
+        <div class="tagline">&gt; Data & Automation</div>
+
+        <div class="qr-container">
+            <!-- El QR apuntará al portfolio -->
+            <img id="qr-image" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://GITHUB_USERNAME.github.io/mi-portfolio/&color=050709" alt="QR Link a Portfolio">
+        </div>
+
+        <div class="actions">
+            <a href="index.html" class="btn btn-primary" id="portfolio-link">
+                Abrir Portfolio ↗
+            </a>
+            <a href="https://wa.me/5493435323391" class="btn btn-secondary">
+                WhatsApp 💬
+            </a>
+        </div>
+
+        <div class="footer-text">
+            Escaneá el QR para guardar mi contacto
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let w, h, cols;
+        const fs = 14;
+        let drops = [];
+
+        function resize() {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+            cols = Math.floor(w / fs);
+            drops = Array(cols).fill(0).map(() => Math.random() * -50);
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        const chars = '01ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ';
+
+        function draw() {
+            ctx.fillStyle = 'rgba(5, 7, 9, 0.05)';
+            ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#00FFAA';
+            ctx.font = fs + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, i * fs, drops[i] * fs);
+                
+                if (drops[i] * fs > h && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i] += 0.5;
+            }
+        }
+
+        setInterval(draw, 50);
+
+        // Actualizar links con el username real
+        // ESTO SE HARÁ MANUALMENTE EN LA SIGUIENTE ITERACIÓN
+    </script>
+</body>
+</html>
